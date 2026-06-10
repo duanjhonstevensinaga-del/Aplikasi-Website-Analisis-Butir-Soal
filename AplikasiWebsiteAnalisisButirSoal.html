@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analisis Butir Soal</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --surface: #ffffff;
+    --surface2: #f1efea;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.18);
+    --text: #1a1a18;
+    --text2: #5f5e5a;
+    --text3: #888780;
+    --accent: #185FA5;
+    --accent-bg: #e6f1fb;
+    --accent-text: #0c447c;
+    --success: #0f6e56;
+    --success-bg: #e1f5ee;
+    --success-text: #085041;
+    --warn: #ba7517;
+    --warn-bg: #faeeda;
+    --warn-text: #633806;
+    --danger: #993c1d;
+    --danger-bg: #faece7;
+    --danger-text: #711b13;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.6; }
+
+  .header { background: var(--surface); border-bottom: 0.5px solid var(--border2); padding: 16px 28px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; }
+  .header-icon { width: 36px; height: 36px; background: var(--accent-bg); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--accent); font-size: 18px; }
+  .header h1 { font-size: 17px; font-weight: 600; color: var(--text); }
+  .header p { font-size: 12px; color: var(--text2); }
+
+  .main { max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
+
+  .setup-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 20px; }
+  .setup-card h2 { font-size: 14px; font-weight: 600; margin-bottom: 14px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .setup-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group label { font-size: 12px; color: var(--text2); font-weight: 500; }
+  .form-group input[type="number"] { padding: 7px 10px; border: 0.5px solid var(--border2); border-radius: 6px; font-size: 13px; width: 90px; background: var(--surface); color: var(--text); outline: none; }
+  .form-group input[type="number"]:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(24,95,165,0.12); }
+
+  .btn { padding: 8px 16px; border-radius: 7px; font-size: 13px; font-weight: 500; cursor: pointer; border: 0.5px solid var(--border2); background: var(--surface); color: var(--text); transition: background 0.15s; }
+  .btn:hover { background: var(--surface2); }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: #0c447c; }
+  .btn-sm { padding: 5px 11px; font-size: 12px; }
+
+  .grid-wrapper { overflow-x: auto; border: 0.5px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); margin-bottom: 20px; }
+  .grid-wrapper table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .grid-wrapper th { background: var(--surface2); padding: 8px 10px; text-align: center; font-weight: 600; border-bottom: 0.5px solid var(--border2); white-space: nowrap; font-size: 12px; color: var(--text2); position: sticky; top: 0; }
+  .grid-wrapper th:first-child { text-align: left; min-width: 90px; }
+  .grid-wrapper td { padding: 6px 10px; text-align: center; border-bottom: 0.5px solid var(--border); }
+  .grid-wrapper td:first-child { text-align: left; font-weight: 500; color: var(--text2); white-space: nowrap; }
+  .grid-wrapper tr:last-child td { border-bottom: none; }
+  .grid-wrapper tr:hover td { background: var(--surface2); }
+  .score-cell { background: var(--accent-bg); color: var(--accent-text); font-weight: 600; }
+
+  .cell-input { width: 36px; padding: 3px 5px; text-align: center; border: 0.5px solid transparent; border-radius: 4px; background: transparent; font-size: 13px; color: var(--text); }
+  .cell-input:hover { border-color: var(--border2); }
+  .cell-input:focus { border-color: var(--accent); background: #fff; outline: none; box-shadow: 0 0 0 2px rgba(24,95,165,0.1); }
+
+  .actions-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .section-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+
+  .results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 24px; }
+  .stat-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 16px 18px; }
+  .stat-card .label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; margin-bottom: 4px; }
+  .stat-card .value { font-size: 26px; font-weight: 600; color: var(--text); }
+  .stat-card .sublabel { font-size: 12px; color: var(--text2); margin-top: 3px; }
+
+  .result-table-wrap { overflow-x: auto; border: 0.5px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); margin-bottom: 24px; }
+  .result-table-wrap table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .result-table-wrap th { background: var(--surface2); padding: 9px 12px; text-align: center; font-size: 11px; font-weight: 700; border-bottom: 0.5px solid var(--border2); color: var(--text2); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+  .result-table-wrap th:first-child { text-align: left; }
+  .result-table-wrap td { padding: 7px 12px; text-align: center; border-bottom: 0.5px solid var(--border); }
+  .result-table-wrap td:first-child { font-weight: 600; }
+  .result-table-wrap tr:last-child td { border-bottom: none; }
+  .result-table-wrap tr:hover td { background: var(--surface2); }
+
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge-valid { background: var(--success-bg); color: var(--success-text); }
+  .badge-invalid { background: var(--danger-bg); color: var(--danger-text); }
+  .badge-mudah { background: var(--warn-bg); color: var(--warn-text); }
+  .badge-sedang { background: var(--accent-bg); color: var(--accent-text); }
+  .badge-sukar { background: #fbeaf0; color: #72243e; }
+  .badge-jelek { background: var(--danger-bg); color: var(--danger-text); }
+  .badge-cukup { background: var(--warn-bg); color: var(--warn-text); }
+  .badge-baik { background: var(--success-bg); color: var(--success-text); }
+  .badge-sangat-baik { background: #eaf3de; color: #173404; }
+  .badge-tinggi { background: var(--success-bg); color: var(--success-text); }
+  .badge-sedang-rel { background: var(--accent-bg); color: var(--accent-text); }
+  .badge-rendah { background: var(--danger-bg); color: var(--danger-text); }
+
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .chart-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 18px; }
+  .chart-card h3 { font-size: 13px; font-weight: 600; color: var(--text2); margin-bottom: 14px; }
+
+  .info-box { background: var(--accent-bg); border: 0.5px solid rgba(24,95,165,0.2); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 20px; font-size: 12px; color: var(--accent-text); }
+
+  .tab-bar { display: flex; gap: 4px; border-bottom: 0.5px solid var(--border2); margin-bottom: 20px; }
+  .tab-btn { padding: 8px 14px; border: none; background: transparent; font-size: 13px; font-weight: 500; color: var(--text2); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .rel-box { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 16px; display: flex; align-items: center; gap: 20px; }
+  .rel-circle { width: 80px; height: 80px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; font-weight: 700; font-size: 22px; }
+  .rel-info h3 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .rel-info p { font-size: 13px; color: var(--text2); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .leg-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); }
+  .leg-dot { width: 10px; height: 10px; border-radius: 2px; }
+
+  .empty-state { text-align: center; padding: 48px 20px; color: var(--text3); }
+  .empty-state .icon { font-size: 36px; margin-bottom: 10px; }
+  .empty-state p { font-size: 14px; }
+
+  #results-section { display: none; }
+
+  @media (max-width: 600px) {
+    .charts-grid { grid-template-columns: 1fr; }
+    .results-grid { grid-template-columns: 1fr 1fr; }
+    .main { padding: 16px 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">📊</div>
+  <div>
+    <h1>Analisis Butir Soal</h1>
+    <p>Validitas · Daya Pembeda · Tingkat Kesukaran · Reliabilitas</p>
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="setup-card">
+    <h2>⚙️ Pengaturan</h2>
+    <div class="setup-row">
+      <div class="form-group">
+        <label>Jumlah Soal</label>
+        <input type="number" id="numItems" value="10" min="1" max="100">
+      </div>
+      <div class="form-group">
+        <label>Jumlah Responden</label>
+        <input type="number" id="numRespondents" value="20" min="2" max="500">
+      </div>
+      <div class="form-group">
+        <label>Skor Maks / Soal</label>
+        <input type="number" id="maxScore" value="1" min="1" max="10">
+      </div>
+      <button class="btn btn-primary" onclick="buildTable()">Buat Tabel</button>
+      <button class="btn" onclick="fillDemo()">Isi Contoh Data</button>
+      <button class="btn" onclick="clearTable()">Kosongkan</button>
+    </div>
+  </div>
+
+  <div id="table-section">
+    <div class="actions-bar">
+      <span style="font-size:13px;font-weight:600;color:var(--text)">📝 Tabel Jawaban Responden</span>
+      <span id="table-info" style="font-size:12px;color:var(--text3)"></span>
+      <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="analyze()">🔍 Analisis Sekarang</button>
+    </div>
+    <div class="grid-wrapper" id="data-table-wrap">
+      <div class="empty-state"><div class="icon">📋</div><p>Klik "Buat Tabel" untuk mulai memasukkan data</p></div>
+    </div>
+  </div>
+
+  <div id="results-section">
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="showTab('ringkasan')">📈 Ringkasan</button>
+      <button class="tab-btn" onclick="showTab('validitas')">✅ Validitas</button>
+      <button class="tab-btn" onclick="showTab('daya-pembeda')">⚖️ Daya Pembeda</button>
+      <button class="tab-btn" onclick="showTab('kesukaran')">🎯 Tingkat Kesukaran</button>
+      <button class="tab-btn" onclick="showTab('reliabilitas')">🔄 Reliabilitas</button>
+    </div>
+
+    <div id="tab-ringkasan" class="tab-content active">
+      <div class="results-grid" id="summary-cards"></div>
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h3>Distribusi Skor Responden</h3>
+          <div style="position:relative;height:220px"><canvas id="chartSkor" role="img" aria-label="Distribusi skor responden">Histogram distribusi skor</canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Tingkat Kesukaran per Soal</h3>
+          <div style="position:relative;height:220px"><canvas id="chartKesukaran" role="img" aria-label="Tingkat kesukaran tiap soal">Bar chart tingkat kesukaran</canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Daya Pembeda per Soal</h3>
+          <div style="position:relative;height:220px"><canvas id="chartDaya" role="img" aria-label="Daya pembeda tiap soal">Bar chart daya pembeda</canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Validitas per Soal (r<sub>hitung</sub>)</h3>
+          <div style="position:relative;height:220px"><canvas id="chartValiditas" role="img" aria-label="Nilai validitas tiap soal">Bar chart validitas</canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-validitas" class="tab-content">
+      <div class="info-box">
+        Validitas dihitung menggunakan korelasi <strong>Product Moment Pearson</strong> antara skor tiap butir dengan skor total. Soal dinyatakan <strong>valid</strong> jika r<sub>hitung</sub> ≥ r<sub>tabel</sub> (pada α = 0,05).
+      </div>
+      <div class="result-table-wrap">
+        <table id="table-validitas">
+          <thead><tr><th>Soal</th><th>r Hitung</th><th>r Tabel (α=0,05)</th><th>Keterangan</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="tab-daya-pembeda" class="tab-content">
+      <div class="info-box">
+        Daya Pembeda dihitung dengan membandingkan rata-rata skor kelompok atas 27% dan kelompok bawah 27%. Formula: <strong>DP = (B<sub>A</sub>/J<sub>A</sub>) - (B<sub>B</sub>/J<sub>B</sub>)</strong>. Kriteria: &lt;0,20 Jelek | 0,20–0,39 Cukup | 0,40–0,69 Baik | ≥0,70 Sangat Baik.
+      </div>
+      <div class="result-table-wrap">
+        <table id="table-dp">
+          <thead><tr><th>Soal</th><th>Kelompok Atas</th><th>Kelompok Bawah</th><th>D (DP)</th><th>Keterangan</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="tab-kesukaran" class="tab-content">
+      <div class="info-box">
+        Tingkat Kesukaran dihitung dengan: <strong>P = B / JS</strong>, di mana B = jumlah peserta yang menjawab benar, JS = jumlah seluruh peserta. Kriteria: 0,00–0,30 Sukar | 0,31–0,70 Sedang | 0,71–1,00 Mudah.
+      </div>
+      <div class="result-table-wrap">
+        <table id="table-tk">
+          <thead><tr><th>Soal</th><th>B (Benar)</th><th>JS (Total)</th><th>P (TK)</th><th>Keterangan</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="tab-reliabilitas" class="tab-content">
+      <div class="info-box">
+        Reliabilitas dihitung menggunakan <strong>Alpha Cronbach</strong>: r₁₁ = (k/(k-1)) × (1 - Σσᵢ²/σₜ²), di mana k = jumlah butir soal, σᵢ² = varians skor tiap butir, σₜ² = varians skor total. Kriteria: &lt;0,60 Rendah | 0,60–0,79 Sedang | ≥0,80 Tinggi.
+      </div>
+      <div id="rel-result"></div>
+      <div class="result-table-wrap">
+        <table id="table-rel">
+          <thead><tr><th>Soal</th><th>Varians Butir (σᵢ²)</th><th>Mean Butir</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let chartSkor, chartKesukaran, chartDaya, chartValiditas;
+
+function buildTable() {
+  const n = parseInt(document.getElementById('numRespondents').value) || 20;
+  const k = parseInt(document.getElementById('numItems').value) || 10;
+  const max = parseInt(document.getElementById('maxScore').value) || 1;
+
+  document.getElementById('table-info').textContent = `${n} responden × ${k} soal (skor maks/soal: ${max})`;
+
+  let html = '<table><thead><tr><th>Responden</th>';
+  for (let j = 1; j <= k; j++) html += `<th>S${j}</th>`;
+  html += '<th>Total</th></tr></thead><tbody>';
+
+  for (let i = 1; i <= n; i++) {
+    html += `<tr><td>R${i}</td>`;
+    for (let j = 1; j <= k; j++) {
+      html += `<td><input class="cell-input" type="number" min="0" max="${max}" id="r${i}_s${j}" onchange="updateRow(${i},${k})" onblur="updateRow(${i},${k})"></td>`;
+    }
+    html += `<td class="score-cell" id="total_r${i}">0</td></tr>`;
+  }
+  html += '</tbody></table>';
+  document.getElementById('data-table-wrap').innerHTML = html;
+  document.getElementById('results-section').style.display = 'none';
+}
+
+function updateRow(i, k) {
+  let sum = 0;
+  for (let j = 1; j <= k; j++) {
+    const v = parseFloat(document.getElementById(`r${i}_s${j}`)?.value) || 0;
+    sum += v;
+  }
+  const el = document.getElementById(`total_r${i}`);
+  if (el) el.textContent = sum;
+}
+
+function getData() {
+  const n = parseInt(document.getElementById('numRespondents').value);
+  const k = parseInt(document.getElementById('numItems').value);
+  const max = parseInt(document.getElementById('maxScore').value);
+  const matrix = [];
+  for (let i = 1; i <= n; i++) {
+    const row = [];
+    for (let j = 1; j <= k; j++) {
+      const v = parseFloat(document.getElementById(`r${i}_s${j}`)?.value) || 0;
+      row.push(Math.min(v, max));
+    }
+    matrix.push(row);
+  }
+  return { n, k, max, matrix };
+}
+
+function clearTable() {
+  const n = parseInt(document.getElementById('numRespondents').value);
+  const k = parseInt(document.getElementById('numItems').value);
+  for (let i = 1; i <= n; i++) {
+    for (let j = 1; j <= k; j++) {
+      const el = document.getElementById(`r${i}_s${j}`);
+      if (el) el.value = '';
+    }
+    updateRow(i, k);
+  }
+  document.getElementById('results-section').style.display = 'none';
+}
+
+function fillDemo() {
+  const n = parseInt(document.getElementById('numRespondents').value) || 20;
+  const k = parseInt(document.getElementById('numItems').value) || 10;
+  const max = parseInt(document.getElementById('maxScore').value) || 1;
+  const table = document.getElementById('data-table-wrap').querySelector('table');
+  if (!table) { buildTable(); setTimeout(fillDemo, 100); return; }
+
+  const ability = [];
+  for (let i = 0; i < n; i++) ability.push(Math.random());
+
+  const difficulty = [];
+  for (let j = 0; j < k; j++) difficulty.push(0.25 + Math.random() * 0.6);
+
+  for (let i = 1; i <= n; i++) {
+    for (let j = 1; j <= k; j++) {
+      const prob = Math.min(1, Math.max(0, ability[i-1] * (1.2 - difficulty[j-1]) + 0.1));
+      const score = max === 1 ? (Math.random() < prob ? 1 : 0) : Math.round(prob * max);
+      const el = document.getElementById(`r${i}_s${j}`);
+      if (el) el.value = score;
+    }
+    updateRow(i, k);
+  }
+}
+
+function mean(arr) { return arr.reduce((a,b)=>a+b,0)/arr.length; }
+function variance(arr) { const m = mean(arr); return arr.reduce((s,v)=>s+(v-m)**2,0)/arr.length; }
+function stdev(arr) { return Math.sqrt(variance(arr)); }
+
+function pearson(x, y) {
+  const mx = mean(x), my = mean(y);
+  const num = x.reduce((s,v,i)=>s+(v-mx)*(y[i]-my),0);
+  const den = Math.sqrt(x.reduce((s,v)=>s+(v-mx)**2,0) * y.reduce((s,v)=>s+(v-my)**2,0));
+  return den === 0 ? 0 : num/den;
+}
+
+function rTableApprox(n) {
+  const df = n - 2;
+  if (df <= 0) return 1;
+  const tCrit = 1.9632 + 4.5/(df - 0.07) - 12/(df**1.5);
+  return tCrit / Math.sqrt(tCrit**2 + df);
+}
+
+function analyze() {
+  const { n, k, max, matrix } = getData();
+  if (n < 2 || k < 1) { alert('Minimal 2 responden dan 1 soal!'); return; }
+
+  const totals = matrix.map(row => row.reduce((a,b)=>a+b,0));
+  const itemScores = [];
+  for (let j = 0; j < k; j++) itemScores.push(matrix.map(row => row[j]));
+
+  const rTabel = rTableApprox(n);
+
+  // Validitas
+  const validitas = itemScores.map(col => pearson(col, totals));
+
+  // Tingkat Kesukaran
+  const tk = itemScores.map(col => mean(col) / max);
+
+  // Daya Pembeda — 27% kelompok atas & bawah
+  const sorted = [...totals].map((v,i)=>({v,i})).sort((a,b)=>b.v-a.v);
+  const g = Math.max(1, Math.floor(n * 0.27));
+  const upper = sorted.slice(0,g).map(x=>x.i);
+  const lower = sorted.slice(n-g).map(x=>x.i);
+  const dp = itemScores.map(col => {
+    const ba = upper.reduce((s,i)=>s+col[i],0) / (g * max);
+    const bb = lower.reduce((s,i)=>s+col[i],0) / (g * max);
+    return ba - bb;
+  });
+
+  // Reliabilitas — Alpha Cronbach
+  const varItems = itemScores.map(col => variance(col));
+  const varTotal = variance(totals);
+  const sumVarItems = varItems.reduce((a,b)=>a+b,0);
+  const alpha = k > 1 ? (k/(k-1)) * (1 - sumVarItems/varTotal) : 0;
+
+  renderResults({ n, k, max, totals, validitas, tk, dp, alpha, varItems, rTabel, itemScores });
+  document.getElementById('results-section').style.display = 'block';
+  document.getElementById('results-section').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function dpKet(d) {
+  if (d < 0) return ['Sangat Jelek','badge-jelek'];
+  if (d < 0.20) return ['Jelek','badge-jelek'];
+  if (d < 0.40) return ['Cukup','badge-cukup'];
+  if (d < 0.70) return ['Baik','badge-baik'];
+  return ['Sangat Baik','badge-sangat-baik'];
+}
+
+function tkKet(p) {
+  if (p <= 0.30) return ['Sukar','badge-sukar'];
+  if (p <= 0.70) return ['Sedang','badge-sedang'];
+  return ['Mudah','badge-mudah'];
+}
+
+function alphaKet(a) {
+  if (a < 0.60) return ['Rendah','badge-rendah'];
+  if (a < 0.80) return ['Sedang','badge-sedang-rel'];
+  return ['Tinggi','badge-tinggi'];
+}
+
+function renderResults({ n, k, max, totals, validitas, tk, dp, alpha, varItems, rTabel, itemScores }) {
+  const validCount = validitas.filter(r=>r>=rTabel).length;
+  const meanTK = mean(tk);
+  const meanDP = mean(dp.filter(d=>d>=0));
+  const [alphaKat, alphaClass] = alphaKet(alpha);
+  const maxTotal = k * max;
+  const meanTotal = mean(totals);
+
+  // Summary cards
+  document.getElementById('summary-cards').innerHTML = `
+    <div class="stat-card"><div class="label">Total Responden</div><div class="value">${n}</div><div class="sublabel">${k} butir soal</div></div>
+    <div class="stat-card"><div class="label">Butir Valid</div><div class="value">${validCount} / ${k}</div><div class="sublabel">r tabel: ${rTabel.toFixed(3)}</div></div>
+    <div class="stat-card"><div class="label">Rata-rata TK</div><div class="value">${meanTK.toFixed(3)}</div><div class="sublabel">${tkKet(meanTK)[0]}</div></div>
+    <div class="stat-card"><div class="label">Rata-rata DP</div><div class="value">${meanDP.toFixed(3)}</div><div class="sublabel">${dpKet(meanDP)[0]}</div></div>
+    <div class="stat-card"><div class="label">Alpha Cronbach</div><div class="value">${alpha.toFixed(3)}</div><div class="sublabel">Reliabilitas ${alphaKat}</div></div>
+    <div class="stat-card"><div class="label">Rata-rata Skor</div><div class="value">${meanTotal.toFixed(1)}</div><div class="sublabel">dari maks ${maxTotal}</div></div>
+  `;
+
+  // Validitas table
+  const vtb = document.querySelector('#table-validitas tbody');
+  vtb.innerHTML = validitas.map((r,j) => {
+    const valid = r >= rTabel;
+    return `<tr><td>Soal ${j+1}</td><td>${r.toFixed(4)}</td><td>${rTabel.toFixed(4)}</td><td><span class="badge ${valid?'badge-valid':'badge-invalid'}">${valid?'Valid':'Tidak Valid'}</span></td></tr>`;
+  }).join('');
+
+  // Daya Pembeda table
+  const sorted = [...totals.map((v,i)=>({v,i}))].sort((a,b)=>b.v-a.v);
+  const g = Math.max(1, Math.floor(n * 0.27));
+  const upper = sorted.slice(0,g).map(x=>x.i);
+  const lower = sorted.slice(n-g).map(x=>x.i);
+  const dptb = document.querySelector('#table-dp tbody');
+  dptb.innerHTML = dp.map((d,j) => {
+    const col = itemScores[j];
+    const ba = (upper.reduce((s,i)=>s+col[i],0)/(g*max)).toFixed(4);
+    const bb = (lower.reduce((s,i)=>s+col[i],0)/(g*max)).toFixed(4);
+    const [ket,cls] = dpKet(d);
+    return `<tr><td>Soal ${j+1}</td><td>${ba}</td><td>${bb}</td><td>${d.toFixed(4)}</td><td><span class="badge ${cls}">${ket}</span></td></tr>`;
+  }).join('');
+
+  // TK table
+  const tktb = document.querySelector('#table-tk tbody');
+  tktb.innerHTML = tk.map((p,j) => {
+    const b = itemScores[j].reduce((s,v)=>s+v,0);
+    const [ket,cls] = tkKet(p);
+    return `<tr><td>Soal ${j+1}</td><td>${b}</td><td>${n}</td><td>${p.toFixed(4)}</td><td><span class="badge ${cls}">${ket}</span></td></tr>`;
+  }).join('');
+
+  // Reliabilitas
+  const [rKat, rClass] = alphaKet(alpha);
+  document.getElementById('rel-result').innerHTML = `
+    <div class="rel-box">
+      <div class="rel-circle" style="background:var(--${alpha>=0.8?'success':alpha>=0.6?'accent':'danger'}-bg);color:var(--${alpha>=0.8?'success':alpha>=0.6?'accent':'danger'}-text)">${alpha.toFixed(3)}</div>
+      <div class="rel-info">
+        <h3>Koefisien Alpha Cronbach: ${alpha.toFixed(4)}</h3>
+        <p>Reliabilitas instrumen <strong>${rKat}</strong>. <span class="badge ${rClass}">${rKat}</span></p>
+        <p style="margin-top:6px;font-size:12px;color:var(--text3)">k = ${k} butir · Σσᵢ² = ${varItems.reduce((a,b)=>a+b,0).toFixed(4)} · σₜ² = ${variance(totals).toFixed(4)}</p>
+      </div>
+    </div>`;
+  const reltb = document.querySelector('#table-rel tbody');
+  reltb.innerHTML = varItems.map((v,j) => {
+    const m = mean(itemScores[j]);
+    return `<tr><td>Soal ${j+1}</td><td>${v.toFixed(4)}</td><td>${m.toFixed(4)}</td></tr>`;
+  }).join('');
+
+  renderCharts({ totals, validitas, tk, dp, k, rTabel });
+}
+
+function renderCharts({ totals, validitas, tk, dp, k, rTabel }) {
+  const labels = Array.from({length:k}, (_,i)=>`S${i+1}`);
+  const blues = '#378add', greens = '#1d9e75', ambers = '#ba7517', reds = '#d85a30';
+
+  if (chartSkor) chartSkor.destroy();
+  if (chartKesukaran) chartKesukaran.destroy();
+  if (chartDaya) chartDaya.destroy();
+  if (chartValiditas) chartValiditas.destroy();
+
+  const minS = Math.min(...totals), maxS = Math.max(...totals);
+  const bins = 8;
+  const bw = Math.max(1, (maxS - minS) / bins);
+  const counts = Array(bins).fill(0);
+  const binLabels = [];
+  for (let b = 0; b < bins; b++) binLabels.push(`${(minS+b*bw).toFixed(0)}-${(minS+(b+1)*bw).toFixed(0)}`);
+  totals.forEach(s => { const idx = Math.min(bins-1, Math.floor((s-minS)/bw)); counts[idx]++; });
+
+  chartSkor = new Chart(document.getElementById('chartSkor'), {
+    type: 'bar', data: { labels: binLabels, datasets: [{ label: 'Frekuensi', data: counts, backgroundColor: blues+'88', borderColor: blues, borderWidth: 1 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+  });
+
+  const tkColors = tk.map(p => p<=0.3?reds+'aa':p<=0.7?blues+'aa':ambers+'aa');
+  chartKesukaran = new Chart(document.getElementById('chartKesukaran'), {
+    type: 'bar', data: { labels, datasets: [{ label: 'TK', data: tk.map(v=>+v.toFixed(4)), backgroundColor: tkColors, borderColor: tkColors.map(c=>c.slice(0,7)), borderWidth: 1 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 1 } } }
+  });
+
+  const dpColors = dp.map(d => d<0.2?reds+'aa':d<0.4?ambers+'aa':d<0.7?greens+'aa':'#185fa5aa');
+  chartDaya = new Chart(document.getElementById('chartDaya'), {
+    type: 'bar', data: { labels, datasets: [{ label: 'DP', data: dp.map(v=>+v.toFixed(4)), backgroundColor: dpColors, borderColor: dpColors.map(c=>c.slice(0,7)), borderWidth: 1 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: -0.5, max: 1 } } }
+  });
+
+  const valColors = validitas.map(r => r>=rTabel?greens+'aa':reds+'aa');
+  chartValiditas = new Chart(document.getElementById('chartValiditas'), {
+    type: 'bar', data: { labels, datasets: [
+      { label: 'r Hitung', data: validitas.map(v=>+v.toFixed(4)), backgroundColor: valColors, borderColor: valColors.map(c=>c.slice(0,7)), borderWidth: 1 },
+      { type: 'line', label: `r Tabel (${rTabel.toFixed(3)})`, data: Array(k).fill(+rTabel.toFixed(4)), borderColor: reds, borderDash: [5,5], borderWidth: 2, pointRadius: 0, fill: false }
+    ]},
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { font: { size: 11 } } } }, scales: { y: { min: -0.5, max: 1 } } }
+  });
+}
+
+function showTab(id) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+buildTable();
+</script>
+</body>
+</html>
